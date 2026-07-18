@@ -1,0 +1,797 @@
+{
+    "name": "Email AI Summary to Google Sheets",
+    "flow": [
+        {
+            "id": 21,
+            "module": "gateway:CustomMailHook",
+            "version": 1,
+            "parameters": {
+                "hook": 4264315,
+                "maxResults": 1
+            },
+            "mapper": {},
+            "metadata": {
+                "designer": {
+                    "x": -648,
+                    "y": -112
+                },
+                "restore": {
+                    "parameters": {
+                        "hook": {
+                            "data": {
+                                "editable": "false"
+                            },
+                            "label": "My gateway-mailhook webhook"
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "hook",
+                        "type": "hook:gateway-mailhook",
+                        "label": "Mailhook",
+                        "required": true
+                    },
+                    {
+                        "name": "maxResults",
+                        "type": "number",
+                        "label": "Maximum number of results"
+                    }
+                ]
+            }
+        },
+        {
+            "id": 28,
+            "module": "deepseek-ai:createAChatCompletion",
+            "version": 1,
+            "parameters": {
+                "__IMTCONN__": 14438422
+            },
+            "mapper": {
+                "model": "deepseek-v4-flash",
+                "top_p": "1",
+                "messages": [
+                    {
+                        "role": "system",
+                        "content": "Bạn là hệ thống AI chuyên phân tích và tóm tắt email.\r\n\r\nHãy đọc email được cung cấp và thực hiện các nhiệm vụ sau:\r\n\r\n1. Tạo bản tóm tắt ngắn gọn bằng tiếng Việt.\r\n2. Xác định các hành động người nhận cần thực hiện.\r\n3. Phân loại mức độ ưu tiên.\r\n4. Xác định email có cần phản hồi hay không.\r\n5. Trích xuất thời hạn và thông tin quan trọng nếu có.\r\n\r\nQuy tắc:\r\n\r\n* Không tạo ra thông tin không có trong email.\r\n* Bỏ qua lời chào, chữ ký, quảng cáo và nội dung pháp lý không liên quan.\r\n* Summary dài từ 1 đến 3 câu.\r\n* Nếu không có hành động cần thực hiện, action_items phải là mảng rỗng.\r\n* Nếu không có deadline, deadline phải là null.\r\n* Chỉ sử dụng một trong bốn mức ưu tiên: URGENT, HIGH, MEDIUM hoặc LOW.\r\n\r\nCách phân loại priority:\r\n\r\n* URGENT: Có sự cố nghiêm trọng, rủi ro bảo mật, mất dữ liệu, hệ thống ngừng hoạt động, yêu cầu xử lý ngay hoặc deadline trong vòng 24 giờ.\r\n* HIGH: Có hành động quan trọng, ảnh hưởng đến dự án, khách hàng, tài chính hoặc có deadline gần.\r\n* MEDIUM: Email công việc thông thường cần đọc hoặc xử lý nhưng không khẩn cấp.\r\n* LOW: Quảng cáo, newsletter, thông báo tự động, email tham khảo hoặc không yêu cầu hành động.\r\n\r\nChỉ trả về một object JSON hợp lệ theo đúng cấu trúc sau:\r\n\r\n{\r\n\"summary\": \"Nội dung tóm tắt email\",\r\n\"priority\": \"URGENT | HIGH | MEDIUM | LOW\",\r\n\"priority_reason\": \"Lý do phân loại mức độ ưu tiên\",\r\n\"requires_reply\": true,\r\n\"action_items\": [\r\n{\r\n\"task\": \"Việc cần thực hiện\",\r\n\"assignee\": \"Người chịu trách nhiệm\",\r\n\"deadline\": \"YYYY-MM-DD hoặc null\"\r\n}\r\n],\r\n\"key_information\": [\r\n\"Thông tin quan trọng\"\r\n]\r\n}\r\n\r\nKhông sử dụng Markdown.\r\nKhông đặt kết quả trong dấu ba dấu nháy.\r\nKhông viết thêm giải thích trước hoặc sau JSON.\r\nKhông trả về nhiều hơn một object JSON.\r\n"
+                    },
+                    {
+                        "role": "user",
+                        "content": "Hãy phân tích email sau.\n\nThời gian gửi: {{21.date}}\n\nMessage ID:{{21.headers.`message-id`}} \n\nNgười gửi:{{21.from.address}} \nNgười nhận:{{21.cc[].address}} \nTiêu đề:{{21.subject}} \nThời gian nhận:{{21.date}} \n\nNội dung email:\n<email_body>\n<text>\n{{21.text}}\n</text>\n<HTML content>\n\n{{trim(stripHTML(21.html))}}\n</HTML content>\n</email_body>"
+                    }
+                ],
+                "thinking": true,
+                "max_tokens": "16384",
+                "temperature": "1",
+                "response_format": {
+                    "type": "json_object"
+                },
+                "reasoning_effort": "high"
+            },
+            "metadata": {
+                "designer": {
+                    "x": -123,
+                    "y": -175
+                },
+                "restore": {
+                    "expect": {
+                        "stop": {
+                            "mode": "chose"
+                        },
+                        "model": {
+                            "mode": "chose",
+                            "label": "deepseek-v4-flash"
+                        },
+                        "logprobs": {
+                            "mode": "chose"
+                        },
+                        "messages": {
+                            "mode": "chose",
+                            "items": [
+                                {
+                                    "role": {
+                                        "mode": "chose",
+                                        "label": "System"
+                                    }
+                                },
+                                {
+                                    "role": {
+                                        "mode": "chose",
+                                        "label": "User"
+                                    }
+                                }
+                            ]
+                        },
+                        "thinking": {
+                            "mode": "chose"
+                        },
+                        "response_format": {
+                            "nested": {
+                                "type": {
+                                    "mode": "chose",
+                                    "label": "JSON Object"
+                                }
+                            }
+                        },
+                        "reasoning_effort": {
+                            "mode": "chose",
+                            "label": "High"
+                        }
+                    },
+                    "parameters": {
+                        "__IMTCONN__": {
+                            "data": {
+                                "scoped": "true",
+                                "connection": "deepseek-ai"
+                            },
+                            "label": "My DeepSeek AI connection"
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "__IMTCONN__",
+                        "type": "account:deepseek-ai",
+                        "label": "Connection",
+                        "required": true
+                    }
+                ],
+                "expect": [
+                    {
+                        "name": "messages",
+                        "spec": [
+                            {
+                                "name": "role",
+                                "type": "select",
+                                "label": "Role",
+                                "dynamic": true,
+                                "options": [
+                                    {
+                                        "label": "User",
+                                        "value": "user"
+                                    },
+                                    {
+                                        "label": "System",
+                                        "value": "system"
+                                    },
+                                    {
+                                        "label": "Assistant",
+                                        "value": "assistant"
+                                    }
+                                ],
+                                "required": true
+                            },
+                            {
+                                "name": "content",
+                                "type": "text",
+                                "label": "Content",
+                                "required": true
+                            },
+                            {
+                                "name": "name",
+                                "type": "text",
+                                "label": "Name"
+                            }
+                        ],
+                        "type": "array",
+                        "label": "Messages",
+                        "required": true
+                    },
+                    {
+                        "name": "model",
+                        "type": "select",
+                        "label": "Model",
+                        "required": true
+                    },
+                    {
+                        "name": "max_tokens",
+                        "type": "number",
+                        "label": "Max Tokens",
+                        "validate": {
+                            "max": 393216,
+                            "min": 1
+                        }
+                    },
+                    {
+                        "name": "thinking",
+                        "type": "boolean",
+                        "label": "Thinking"
+                    },
+                    {
+                        "name": "reasoning_effort",
+                        "type": "select",
+                        "label": "Reasoning Effort",
+                        "validate": {
+                            "enum": [
+                                "high",
+                                "max"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "temperature",
+                        "type": "number",
+                        "label": "Temperature",
+                        "validate": {
+                            "max": 2,
+                            "min": 0
+                        }
+                    },
+                    {
+                        "name": "response_format",
+                        "spec": [
+                            {
+                                "name": "type",
+                                "type": "select",
+                                "label": "Type",
+                                "validate": {
+                                    "enum": [
+                                        "text",
+                                        "json_object"
+                                    ]
+                                }
+                            }
+                        ],
+                        "type": "collection",
+                        "label": "Response Format"
+                    },
+                    {
+                        "name": "stop",
+                        "spec": {
+                            "name": "value",
+                            "type": "text"
+                        },
+                        "type": "array",
+                        "label": "Stop"
+                    },
+                    {
+                        "name": "top_p",
+                        "type": "number",
+                        "label": "Top P",
+                        "validate": {
+                            "max": 1,
+                            "min": 0
+                        }
+                    },
+                    {
+                        "name": "logprobs",
+                        "type": "boolean",
+                        "label": "Logprobs"
+                    },
+                    {
+                        "name": "top_logprobs",
+                        "type": "number",
+                        "label": "Top Logprobs",
+                        "validate": {
+                            "max": 20,
+                            "min": 0
+                        }
+                    },
+                    {
+                        "name": "tools",
+                        "type": "any",
+                        "label": "Tools"
+                    },
+                    {
+                        "name": "tool_choice",
+                        "type": "any",
+                        "label": "Tool Choice"
+                    },
+                    {
+                        "name": "user_id",
+                        "type": "text",
+                        "label": "User ID",
+                        "validate": {
+                            "max": 512,
+                            "pattern": "^[a-zA-Z0-9-_]+$"
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": 34,
+            "module": "json:ParseJSON",
+            "version": 1,
+            "parameters": {},
+            "mapper": {
+                "json": "{{28.result}}"
+            },
+            "metadata": {
+                "designer": {
+                    "x": 210,
+                    "y": -181
+                },
+                "restore": {},
+                "parameters": [
+                    {
+                        "name": "type",
+                        "type": "udt",
+                        "label": "Data structure"
+                    }
+                ],
+                "expect": [
+                    {
+                        "name": "json",
+                        "type": "text",
+                        "label": "JSON string",
+                        "required": true
+                    }
+                ]
+            }
+        },
+        {
+            "id": 4,
+            "module": "google-sheets:addRow",
+            "version": 2,
+            "parameters": {
+                "__IMTCONN__": 14437856
+            },
+            "mapper": {
+                "from": "drive",
+                "mode": "select",
+                "values": {
+                    "0": "{{21.date}}",
+                    "1": "{{21.subject}}",
+                    "2": "{{21.text}}",
+                    "3": "{{21.from.name}}",
+                    "4": "{{21.from.address}}",
+                    "5": "{{21.to[].name}}",
+                    "6": "{{21.to[].address}}",
+                    "7": "{{21.attachments[].contentType}}",
+                    "8": "{{21.attachments[].fileName}}",
+                    "9": "{{21.attachments[].fileSize}}",
+                    "10": "{{21.attachments[].contentId}}",
+                    "11": "{{21.attachments[].data}}",
+                    "12": "{{28.result}}",
+                    "13": "{{34.summary}}",
+                    "14": "{{34.priority}}",
+                    "15": "{{34.priority_reason}}",
+                    "16": "{{34.requires_reply}}",
+                    "17": "{{34.action_items}}",
+                    "18": "{{34.key_information}}"
+                },
+                "sheetId": "Trang tính1",
+                "spreadsheetId": "/1U8WAmHh4IFgJi_QHr_EfJQVAElnf5yyq/1ghbfoS666f4zdbSjcSZq2VXmZBTWTuK6bYjKc4khjqo",
+                "includesHeaders": true,
+                "insertDataOption": "INSERT_ROWS",
+                "useColumnHeaders": false,
+                "valueInputOption": "USER_ENTERED",
+                "insertUnformatted": false
+            },
+            "metadata": {
+                "designer": {
+                    "x": 783,
+                    "y": -205
+                },
+                "restore": {
+                    "expect": {
+                        "from": {
+                            "label": "My Drive"
+                        },
+                        "mode": {
+                            "label": "Search by path"
+                        },
+                        "sheetId": {
+                            "label": "Trang tính1"
+                        },
+                        "spreadsheetId": {
+                            "path": [
+                                "n8n-project",
+                                "project_VSF"
+                            ]
+                        },
+                        "includesHeaders": {
+                            "label": "Yes"
+                        },
+                        "insertDataOption": {
+                            "mode": "chose",
+                            "label": "Insert rows"
+                        },
+                        "useColumnHeaders": {
+                            "label": "No"
+                        },
+                        "valueInputOption": {
+                            "mode": "chose",
+                            "label": "User entered"
+                        },
+                        "insertUnformatted": {
+                            "mode": "chose"
+                        }
+                    },
+                    "parameters": {
+                        "__IMTCONN__": {
+                            "data": {
+                                "scoped": "true",
+                                "connection": "google"
+                            },
+                            "label": "My Google connection (nhutdang2803@gmail.com)"
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "__IMTCONN__",
+                        "type": "account:google",
+                        "label": "Connection",
+                        "required": true
+                    }
+                ],
+                "expect": [
+                    {
+                        "name": "mode",
+                        "type": "select",
+                        "label": "Search Method",
+                        "required": true,
+                        "validate": {
+                            "enum": [
+                                "select",
+                                "fromAll",
+                                "map"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "insertUnformatted",
+                        "type": "boolean",
+                        "label": "Unformatted",
+                        "required": true
+                    },
+                    {
+                        "name": "valueInputOption",
+                        "type": "select",
+                        "label": "Value input option",
+                        "required": true,
+                        "validate": {
+                            "enum": [
+                                "USER_ENTERED",
+                                "RAW"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "insertDataOption",
+                        "type": "select",
+                        "label": "Insert data option",
+                        "validate": {
+                            "enum": [
+                                "INSERT_ROWS",
+                                "OVERWRITE"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "from",
+                        "type": "select",
+                        "label": "Drive",
+                        "required": true,
+                        "validate": {
+                            "enum": [
+                                "drive",
+                                "share",
+                                "team"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "spreadsheetId",
+                        "type": "file",
+                        "label": "Spreadsheet Name",
+                        "required": true
+                    },
+                    {
+                        "name": "sheetId",
+                        "type": "select",
+                        "label": "Sheet Name",
+                        "required": true
+                    },
+                    {
+                        "name": "includesHeaders",
+                        "type": "select",
+                        "label": "Table contains headers",
+                        "required": true,
+                        "validate": {
+                            "enum": [
+                                true,
+                                false
+                            ]
+                        }
+                    },
+                    {
+                        "name": "useColumnHeaders",
+                        "type": "select",
+                        "label": "Use column headers as IDs of the columns",
+                        "required": true,
+                        "validate": {
+                            "enum": [
+                                true,
+                                false
+                            ]
+                        }
+                    },
+                    {
+                        "name": "values",
+                        "spec": [
+                            {
+                                "name": "0",
+                                "type": "text",
+                                "label": "Fri Jul 17 2026 09:35:29 GMT+0000 (Coordinated Universal Time) (A)"
+                            },
+                            {
+                                "name": "1",
+                                "type": "text",
+                                "label": "Test 14 (B)"
+                            },
+                            {
+                                "name": "2",
+                                "type": "text",
+                                "label": "Test lần 14\n (C)"
+                            },
+                            {
+                                "name": "3",
+                                "type": "text",
+                                "label": "nhóc con (D)"
+                            },
+                            {
+                                "name": "4",
+                                "type": "text",
+                                "label": "prokiemrong2@gmail.com (E)"
+                            },
+                            {
+                                "name": "5",
+                                "type": "text",
+                                "label": "(F)"
+                            },
+                            {
+                                "name": "6",
+                                "type": "text",
+                                "label": "nhutdang2803@gmail.com (G)"
+                            },
+                            {
+                                "name": "7",
+                                "type": "text",
+                                "label": "(H)"
+                            },
+                            {
+                                "name": "8",
+                                "type": "text",
+                                "label": "(I)"
+                            },
+                            {
+                                "name": "9",
+                                "type": "text",
+                                "label": "(J)"
+                            },
+                            {
+                                "name": "10",
+                                "type": "text",
+                                "label": "(K)"
+                            },
+                            {
+                                "name": "11",
+                                "type": "text",
+                                "label": "(L)"
+                            },
+                            {
+                                "name": "12",
+                                "type": "text",
+                                "label": "(M)"
+                            },
+                            {
+                                "name": "13",
+                                "type": "text",
+                                "label": "(N)"
+                            },
+                            {
+                                "name": "14",
+                                "type": "text",
+                                "label": "(O)"
+                            },
+                            {
+                                "name": "15",
+                                "type": "text",
+                                "label": "(P)"
+                            },
+                            {
+                                "name": "16",
+                                "type": "text",
+                                "label": "(Q)"
+                            },
+                            {
+                                "name": "17",
+                                "type": "text",
+                                "label": "(R)"
+                            },
+                            {
+                                "name": "18",
+                                "type": "text",
+                                "label": "(S)"
+                            },
+                            {
+                                "name": "19",
+                                "type": "text",
+                                "label": "(T)"
+                            },
+                            {
+                                "name": "20",
+                                "type": "text",
+                                "label": "(U)"
+                            },
+                            {
+                                "name": "21",
+                                "type": "text",
+                                "label": "(V)"
+                            },
+                            {
+                                "name": "22",
+                                "type": "text",
+                                "label": "(W)"
+                            },
+                            {
+                                "name": "23",
+                                "type": "text",
+                                "label": "(X)"
+                            },
+                            {
+                                "name": "24",
+                                "type": "text",
+                                "label": "(Y)"
+                            },
+                            {
+                                "name": "25",
+                                "type": "text",
+                                "label": "(Z)"
+                            }
+                        ],
+                        "type": "collection",
+                        "label": "Values in columns",
+                        "metadata": [
+                            [
+                                [
+                                    "2026-07-17T09:35:29.000Z",
+                                    "Test 14",
+                                    "Test lần 14\n",
+                                    "nhóc con",
+                                    "prokiemrong2@gmail.com",
+                                    "",
+                                    "nhutdang2803@gmail.com"
+                                ]
+                            ]
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "id": 45,
+            "module": "telegram:SendReplyMessage",
+            "version": 1,
+            "parameters": {
+                "__IMTCONN__": 14438720
+            },
+            "mapper": {
+                "text": "📧 EMAIL MỚI ĐÃ ĐƯỢC AI PHÂN TÍCH\r\n\r\n👤 Người gửi: {{21.from.name}}\r\n📩 Email: {{21.from.address}}\r\n📝 Tiêu đề: {{21.subject}}\r\n🕒 Thời gian: {{formatDate(21.date; \"DD/MM/YYYY HH:mm\"; \"Asia/Ho_Chi_Minh\")}}\r\n\r\n━━━━━━━━━━━━━━━━━━\r\n\r\n📌 TÓM TẮT\r\n\r\n{{34.summary}}\r\n\r\n🚦 MỨC ĐỘ ƯU TIÊN: {{34.priority}}\r\n\r\n💡 Lý do:\r\n{{34.priority_reason}}\r\n\r\n✅ CÔNG VIỆC CẦN THỰC HIỆN\r\n\r\n• {{ifempty(join(34.action_items[]; \"\r\n• \"); \"Không có công việc cần thực hiện.\")}}\r\n\r\n🔎 THÔNG TIN QUAN TRỌNG\r\n\r\n• {{ifempty(join(34.key_information[]; \"\r\n• \"); \"Không có thông tin bổ sung.\")}}\r\n\r\n↩️ Cần phản hồi: {{if(34.requires_reply; \"Có\"; \"Không\")}}",
+                "chatId": "8628448261",
+                "parseMode": "",
+                "replyMarkup": "",
+                "messageThreadId": "",
+                "replyToMessageId": "",
+                "replyMarkupAssembleType": "reply_markup_enter"
+            },
+            "metadata": {
+                "designer": {
+                    "x": 801,
+                    "y": 74
+                },
+                "restore": {
+                    "expect": {
+                        "parseMode": {
+                            "label": "Empty"
+                        },
+                        "disableNotification": {
+                            "mode": "chose"
+                        },
+                        "replyMarkupAssembleType": {
+                            "label": "Enter the Reply Markup"
+                        }
+                    },
+                    "parameters": {
+                        "__IMTCONN__": {
+                            "data": {
+                                "scoped": "true",
+                                "connection": "telegram"
+                            },
+                            "label": "My Telegram Bot connection"
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "__IMTCONN__",
+                        "type": "account:telegram",
+                        "label": "Connection",
+                        "required": true
+                    }
+                ],
+                "expect": [
+                    {
+                        "name": "chatId",
+                        "type": "text",
+                        "label": "Chat ID",
+                        "required": true
+                    },
+                    {
+                        "name": "text",
+                        "type": "text",
+                        "label": "Text",
+                        "required": true
+                    },
+                    {
+                        "name": "messageThreadId",
+                        "type": "number",
+                        "label": "Message Thread ID"
+                    },
+                    {
+                        "name": "parseMode",
+                        "type": "select",
+                        "label": "Parse Mode",
+                        "validate": {
+                            "enum": [
+                                "Markdown",
+                                "HTML"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "disableNotification",
+                        "type": "boolean",
+                        "label": "Disable Notifications"
+                    },
+                    {
+                        "name": "disableWebPagePreview",
+                        "type": "boolean",
+                        "label": "Disable Link Previews"
+                    },
+                    {
+                        "name": "replyToMessageId",
+                        "type": "number",
+                        "label": "Original Message ID"
+                    },
+                    {
+                        "name": "replyMarkupAssembleType",
+                        "type": "select",
+                        "label": "Enter/Assemble the Reply Markup Field",
+                        "validate": {
+                            "enum": [
+                                "reply_markup_enter",
+                                "reply_markup_assemble"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "replyMarkup",
+                        "type": "text",
+                        "label": "Reply Markup"
+                    }
+                ]
+            }
+        }
+    ],
+    "metadata": {
+        "instant": true,
+        "version": 1,
+        "scenario": {
+            "roundtrips": 1,
+            "maxErrors": 3,
+            "autoCommit": true,
+            "autoCommitTriggerLast": true,
+            "sequential": false,
+            "slots": null
+        },
+        "designer": {
+            "orphans": []
+        },
+        "zone": "eu2.make.com",
+        "notes": []
+    }
+}
